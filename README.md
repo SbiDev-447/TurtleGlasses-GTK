@@ -3,12 +3,11 @@
 # TurtleGlasses-GTK
 
 **Mi tema claro para GTK3**: beige/mármol con texto oscuro y acento navy. Hecho
-para que toda la superficie de un widget se vea intencional, sin depender de los
-valores por defecto de GTK.
+para que toda la superficie se sienta cómoda y relajante.
 
-Este es **mi tema personal**, creado y mantenido por **SbiDev**. Forma parte de
+Este es **mi tema personal**. Forma parte de
 la familia de temas **TurtleGlasses**: comparte el acento navy `#2a3d5c` con el
-tema homónimo para VSCode, para que el editor y el escritorio hablen el mismo
+tema homónimo para VSCodium/VSCode, para que el editor y el escritorio hablen el mismo
 idioma visual.
 
 ![examples](./img/light-spanish.webp)
@@ -16,7 +15,7 @@ idioma visual.
 
 ## El tema
 
-- Tema **claro** para aplicaciones **GTK3**: fondo beige cremita `#f0e9d2`,
+- Tema **claro** para aplicaciones **GTK3**: fondo beige cremita `#e9e0c3`,
   texto oscuro, superficies marfil y cromo, acento navy TurtleGlasses.
 - Inspirado en **Kanagawa Lotus** y **Gruvbox Light**, pero con identidad propia.
 - **Cobertura total de widgets**: botones, entries, menús, popovers, listas,
@@ -90,7 +89,7 @@ Para ajustar un widget se edita el parcial correspondiente y nada más;
 
 - `parts/00-tokens.css` es la única fuente de verdad de color. Los parciales
   consumen tokens con la sintaxis `@token` y jamás escriben literales de color
-  (ni siquiera en comentarios: el harness lo verifica).
+  (ni siquiera en comentarios).
 - Transparencias con `alpha(@token, valor)`; no se introducen `rgba()`/`rgb()`
   fuera de la capa de tokens.
 - El token del fondo de ventana (`tk_bg`) es el ancla firmada del tema y no se
@@ -100,8 +99,7 @@ Para ajustar un widget se edita el parcial correspondiente y nada más;
     rellenos, bordes e indicadores no textuales, contraste mínimo 3:1;
   - **TEXTO** (`tk_*_text`): texto semántico (errores, infobars, texto sobre
     `entry.warning`), contraste AA de al menos 4.5:1 sobre beige y marfil.
-  - Regla: nunca usar la capa FORMA como color de texto.
-- `00-tokens.css` incluye el bloque de aliases GTK estándar obligatorio
+  - `00-tokens.css` incluye el bloque de aliases GTK estándar obligatorio
   (`theme_*`, `borders`, `error_color`, `success_color`, `wm_*`, etc.), siempre
   aliasados a tokens `tk_*`, nunca redefinidos con hex.
 
