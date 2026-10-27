@@ -20,5 +20,6 @@ Aquí vive el detalle del tema. La portada está en el
 
 ## La idea, en una frase
 
-Una única fuente de verdad para el color, un parcial por familia de widgets, y
-verificación real en lugar de suposiciones.
+Una única fuente de verdad para el color en cada variante (clara y oscura), un
+parcial por familia de widgets compartido por ambas, y verificación real en
+lugar de suposiciones.
