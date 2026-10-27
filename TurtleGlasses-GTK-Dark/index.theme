@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Turtle Glasses GTK Dark
+Comment=Variante oscura azul tinta, acento navy y texto claro
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=TurtleGlasses-GTK-Dark
+MetacityTheme=TurtleGlassesGTK
+IconTheme=Adwaita
+CursorTheme=Adwaita
+ButtonLayout=menu:minimize,maximize,close

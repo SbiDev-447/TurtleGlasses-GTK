@@ -1,0 +1,12 @@
+/* ==========================================================================
+   Entrada seleccionable de la variante oscura.
+
+   Es una carpeta de tema aparte, con nombre propio, para que los selectores
+   de temas (XFCE, LXDE, cualquier selector que lea index.theme) puedan
+   elegir el oscuro como si fuera un tema independiente. No duplica nada:
+   reexporta la cadena oscura del tema principal, que tiene que estar
+   instalado como carpeta hermana.
+
+   La variante clara y gtk-dark.css siguen siendo la unica fuente de verdad.
+   ========================================================================== */
+@import url("../../TurtleGlasses-GTK/gtk-3.0/gtk-dark.css");
