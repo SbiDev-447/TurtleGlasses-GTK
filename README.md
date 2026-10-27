@@ -27,8 +27,9 @@ el papel.
 
 ## Capturas
 
-![Tema en español](./img/light-spanish.webp)
-![Tema en inglés](./img/light-english.webp)
+![Tema en Light](./img/light-preview.webp)
+
+![Tema en Dark](./img/dark-preview.webp)
 
 ## Lo que te vas a encontrar
 
