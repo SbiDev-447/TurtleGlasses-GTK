@@ -2,18 +2,21 @@
 # -*- coding: utf-8 -*-
 """check-theme.py - Validation harness for the TurtleGlasses-GTK GTK3 theme.
 
-Extracts tokens from parts/00-tokens.css (transitive alias resolution), probes
-gtk.css for parse errors and missing @imports, bans literal colors outside the
-token layer, renders a widget gallery offscreen and probes pixels (frozen
-anchor, 1-device-pixel border, exact token colors, chrome regression guard,
-classic scrollbar with no steppers), and computes WCAG 2.1 contrast from the
-tokens. Report strings are neutral professional Spanish; identifiers, function
-names and docstrings are English.
+Extracts tokens from both token layers (base and dark, with transitive alias
+resolution), probes gtk.css and gtk-dark.css for parse errors and missing
+@imports, bans literal colors outside the token layers, renders an offscreen
+widget gallery per variant and probes pixels (frozen anchors, 1-device-pixel
+borders, exact token colors, chrome regression guard, classic scrollbar with no
+steppers, light switch knob on the dark track), and computes WCAG 2.1 contrast
+from the tokens. Report strings are neutral professional Spanish; identifiers,
+function names and docstrings are English.
 """
 
 import os
 import re
+import shutil
 import sys
+import tempfile
 
 THEME_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GTK_3_0 = os.path.join(THEME_ROOT, "gtk-3.0")
@@ -21,6 +24,30 @@ TOKENS_PATH = os.path.join(GTK_3_0, "parts", "00-tokens.css")
 ENTRY_CSS = os.path.join(GTK_3_0, "gtk.css")
 EXPECTED_IMPORTS = ["parts/%02d-%s.css" % (i, n) for i, n in enumerate(
     ("tokens", "base", "chrome", "controls", "views", "menus", "scroll", "feedback"))]
+# Dark variant: a second entrypoint reusing the same structural partials, with
+# its own token layer and a small structural override layer.
+DARK_TOKENS_PATH = os.path.join(GTK_3_0, "parts-dark", "00-tokens-dark.css")
+DARK_OVERRIDES_PATH = os.path.join(GTK_3_0, "parts-dark", "10-overrides-dark.css")
+DARK_ENTRY_CSS = os.path.join(GTK_3_0, "gtk-dark.css")
+# Selectable dark theme: a sibling folder exposing the dark chain under its own
+# name, so theme pickers (XFCE, LXDE) can choose it on desktops without a
+# dark-mode switch.
+DARK_THEME_NAME = "TurtleGlasses-GTK-Dark"
+DARK_THEME_DIR = os.path.join(THEME_ROOT, DARK_THEME_NAME)
+DARK_THEME_INDEX = os.path.join(DARK_THEME_DIR, "index.theme")
+DARK_THEME_CSS = os.path.join(DARK_THEME_DIR, "gtk-3.0", "gtk.css")
+DARK_EXPECTED_IMPORTS = (
+    ["parts/00-tokens.css", "parts-dark/00-tokens-dark.css"]
+    + ["parts/%02d-%s.css" % (i, n) for i, n in enumerate(
+        ("base", "chrome", "controls", "views", "menus", "scroll", "feedback"), start=1)]
+    + ["parts-dark/10-overrides-dark.css"]
+)
+TOKEN_LAYER_FILES = {os.path.normpath(TOKENS_PATH), os.path.normpath(DARK_TOKENS_PATH)}
+DARK_EXTRA_CONTRAST = [
+    ("contrast-focus", "tk_link", "tk_bg", 3.0, False),
+    ("contrast-knob", "tk_fg", "tk_accent", 4.5, False),
+    ("contrast-fg-chrome", "tk_fg", "tk_chrome", 4.5, False),
+]
 FROZEN_BEIGE = (0xF0, 0xE9, 0xD2)          # signed anchor of the theme
 OLD_MUDDY_SELECTION = (0x8A, 0x7F, 0x6A)   # old selection color, banned in chrome
 
@@ -48,7 +75,7 @@ except Exception:
 try:
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gtk
+    from gi.repository import Gtk, Gdk
     GTK_OK = True
 except Exception:
     GTK_OK = False
@@ -107,12 +134,12 @@ def _resolve_value(value, raws, memo):
     return None
 
 
-def extract_tokens():
-    if not os.path.exists(TOKENS_PATH):
+def extract_tokens(path=TOKENS_PATH):
+    if not os.path.exists(path):
         return None, 0, 0
     raws = {}
     aliases = 0
-    with open(TOKENS_PATH, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         for line in handle:
             m = DEFINE_COLOR_RE.search(line)
             if m:
@@ -122,24 +149,25 @@ def extract_tokens():
     return {name: _resolve_value(raws[name], raws, {}) for name in raws}, len(raws), aliases
 
 
-def probe_css_parse(report):
+def probe_css_parse(report, entry=ENTRY_CSS, check_id="parse-gtk-css",
+                    label="gtk-3.0/gtk.css"):
     if not GTK_OK:
-        report.add("parse-gtk-css", False, "módulo gi/Gtk no disponible")
+        report.add(check_id, False, "módulo gi/Gtk no disponible")
         return
-    if not os.path.exists(ENTRY_CSS):
-        report.add("parse-gtk-css", False, "no existe gtk-3.0/gtk.css")
+    if not os.path.exists(entry):
+        report.add(check_id, False, "no existe %s" % label)
         return
     errors = []
     provider = Gtk.CssProvider()
     provider.connect("parsing-error",
                      lambda _p, section, error: errors.append((section, error.message)))
     try:
-        provider.load_from_path(ENTRY_CSS)
+        provider.load_from_path(entry)
     except Exception as exc:
-        report.add("parse-gtk-css", False, "no se pudo cargar gtk-3.0/gtk.css: %s" % exc)
+        report.add(check_id, False, "no se pudo cargar %s: %s" % (label, exc))
         return
     if not errors:
-        report.add("parse-gtk-css", True, "0 errores de parseo en gtk-3.0/gtk.css")
+        report.add(check_id, True, "0 errores de parseo en %s" % label)
         return
     detail = []
     for section, message in errors:
@@ -147,7 +175,7 @@ def probe_css_parse(report):
         path = f.get_path() if f is not None else None
         rel = os.path.relpath(path, THEME_ROOT) if path else "?"
         detail.append("%s:%d: %s" % (rel, section.get_start_line() + 1, message))
-    report.add("parse-gtk-css", False, "; ".join(detail))
+    report.add(check_id, False, "; ".join(detail))
 
 
 def check_imports(report):
@@ -177,13 +205,12 @@ def check_stray_colors(report):
         report.add("stray-hex", False, "no existe el directorio gtk-3.0")
         return
     hits = []
-    tokens_norm = os.path.normpath(TOKENS_PATH)
     for root, _dirs, files in os.walk(GTK_3_0):
         for filename in sorted(files):
             if not filename.endswith(".css") or filename.endswith(".orig"):
                 continue
             full = os.path.join(root, filename)
-            if os.path.normpath(full) == tokens_norm:
+            if os.path.normpath(full) in TOKEN_LAYER_FILES:
                 continue
             with open(full, encoding="utf-8") as handle:
                 hits += ["%s:%d: %s" % (os.path.relpath(full, THEME_ROOT), n, m.group(0))
@@ -192,10 +219,10 @@ def check_stray_colors(report):
     if hits:
         for hit in hits:
             report.add("stray-hex", False,
-                       "literal de color fuera de la capa de tokens: %s" % hit)
+                       "literal de color fuera de las capas de tokens: %s" % hit)
     else:
         report.add("stray-hex", True,
-                   "sin literales de color fuera de parts/00-tokens.css")
+                   "sin literales de color fuera de las capas de tokens")
 
 
 def render_gallery():
@@ -357,7 +384,7 @@ def require_rgb(tokens, name):
     if tokens is None:
         return None, TOKEN_LAYER_MSG
     if name not in tokens:
-        return None, "token `%s` no definido en parts/00-tokens.css" % name
+        return None, "token `%s` no definido en la capa de tokens" % name
     if tokens[name] is None:
         return None, "token `%s` sin valor de color resoluble" % name
     return tokens[name][:3], None
@@ -384,20 +411,20 @@ def check_frozen_beige(report, pixbuf):
             hex_str(observed) if observed else "fuera de rango", hex_str(FROZEN_BEIGE)))
 
 
-def check_button_border(report, tokens, pixbuf, win, button):
+def check_button_border(report, tokens, pixbuf, win, button, check_id="button-border"):
     needed = {}
     for name in ("tk_border", "tk_button", "tk_bg"):
         rgb, reason = require_rgb(tokens, name)
         if rgb is None:
-            report.add("button-border", False, "no se pudo verificar el borde: %s" % reason)
+            report.add(check_id, False, "no se pudo verificar el borde: %s" % reason)
             return
         needed[name] = rgb
     if pixbuf is None:
-        report.add("button-border", False, "renderizado no disponible")
+        report.add(check_id, False, "renderizado no disponible")
         return
     pos = button.translate_coordinates(win, 0, 0)
     if pos is None:
-        report.add("button-border", False, "no se pudo ubicar el botón en la ventana")
+        report.add(check_id, False, "no se pudo ubicar el botón en la ventana")
         return
     bx, by = int(round(pos[0])), int(round(pos[1]))
     mid_y = by + button.get_allocation().height // 2
@@ -413,7 +440,7 @@ def check_button_border(report, tokens, pixbuf, win, button):
     target = next((r for r in runs if r[0] <= bx <= r[1]), None)
     if target is None:
         seen = ", ".join("[%d,%d]" % r for r in runs) if runs else "ninguna"
-        report.add("button-border", False,
+        report.add(check_id, False,
                    "sin píxeles del color tk_border en el borde izquierdo del botón "
                    "(x=%d, fila=%d; corridas observadas: %s)" % (bx, mid_y, seen))
         return
@@ -436,7 +463,7 @@ def check_button_border(report, tokens, pixbuf, win, button):
         hex_str(exterior) if exterior else "n/d")
     if problems:
         detail += " (" + "; ".join(problems) + ")"
-    report.add("button-border", not problems, detail)
+    report.add(check_id, not problems, detail)
 
 
 def check_scrollbar_steppers(report, tokens, pixbuf, win, vscroll):
@@ -534,10 +561,12 @@ def wcag_contrast(rgb_a, rgb_b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def run_contrast_checks(report, tokens):
-    for check_id, fg, bg, minimum, informational in CONTRAST_RULES:
+def run_contrast_checks(report, tokens, rules=CONTRAST_RULES, prefix="",
+                        token_message=TOKEN_LAYER_MSG):
+    for check_id, fg, bg, minimum, informational in rules:
+        check_id = prefix + check_id
         if tokens is None:
-            report.add(check_id, False, TOKEN_LAYER_MSG, informational)
+            report.add(check_id, False, token_message, informational)
             continue
         fg_rgb, fg_reason = require_rgb(tokens, fg)
         bg_rgb, bg_reason = require_rgb(tokens, bg)
@@ -549,6 +578,329 @@ def run_contrast_checks(report, tokens):
                    "%s %s sobre %s %s: ratio %.2f:1 (mínimo %.1f:1)" % (
                        fg, hex_str(fg_rgb), bg, hex_str(bg_rgb), ratio, minimum),
                    informational)
+
+
+def check_dark_tokens(report, light_tokens):
+    dark_tokens, total, aliases = extract_tokens(DARK_TOKENS_PATH)
+    if not os.path.exists(DARK_TOKENS_PATH):
+        report.add("dark-tokens-layer", False,
+                   "capa de tokens oscura ausente (no existe "
+                   "gtk-3.0/parts-dark/00-tokens-dark.css)")
+    elif dark_tokens is None or total == 0:
+        report.add("dark-tokens-layer", False,
+                   "no se encontró ningún @define-color en parts-dark/00-tokens-dark.css")
+    else:
+        report.add("dark-tokens-layer", True,
+                   "%d tokens definidos, %d resueltos (%d alias)" % (
+                       total, sum(1 for v in dark_tokens.values() if v is not None), aliases))
+    if light_tokens is None or dark_tokens is None:
+        report.add("dark-token-completeness", False,
+                   "no se pudo comparar las capas de tokens")
+    else:
+        missing = sorted(name for name in light_tokens
+                         if name.startswith("tk_") and name not in dark_tokens)
+        if missing:
+            report.add("dark-token-completeness", False,
+                       "tokens tk_* sin definir en la capa oscura: %s" % ", ".join(missing))
+        else:
+            report.add("dark-token-completeness", True,
+                       "todos los tokens tk_* del tema claro están redefinidos en la capa oscura")
+    if light_tokens is not None and dark_tokens is not None:
+        light_bg = light_tokens.get("tk_bg")
+        dark_bg = dark_tokens.get("tk_bg")
+        ok = light_bg is not None and dark_bg is not None and light_bg[:3] != dark_bg[:3]
+        report.add("dark-distinct", ok,
+                   "tk_bg oscuro %s, tk_bg claro %s" % (
+                       hex_str(dark_bg[:3]) if dark_bg else "n/d",
+                       hex_str(light_bg[:3]) if light_bg else "n/d"))
+    else:
+        report.add("dark-distinct", False, "no se pudieron comparar los fondos")
+    return dark_tokens
+
+
+def check_dark_imports(report):
+    if not os.path.exists(DARK_ENTRY_CSS):
+        report.add("dark-imports", False, "no existe gtk-3.0/gtk-dark.css")
+        return
+    targets = set()
+    with open(DARK_ENTRY_CSS, encoding="utf-8") as handle:
+        for line in handle:
+            if "@import" not in line.lower():
+                continue
+            for m in IMPORT_RE.finditer(line):
+                target = m.group(1) or m.group(2) or m.group(3)
+                if target:
+                    targets.add(target.strip())
+    missing = [p for p in DARK_EXPECTED_IMPORTS
+               if not any(t == p or t.endswith(p) for t in targets)]
+    if missing:
+        report.add("dark-imports", False,
+                   "faltan @import en gtk-dark.css: %s" % ", ".join(missing))
+    else:
+        report.add("dark-imports", True,
+                   "gtk-dark.css importa tokens, parciales estructurales y overrides (%d)" %
+                   len(DARK_EXPECTED_IMPORTS))
+
+
+def check_dark_theme_entry(report):
+    """La variante oscura tambien debe ser seleccionable por nombre.
+
+    English: the sibling theme folder must declare its name and reexport the
+    dark chain, so a theme picker can list it without duplicating CSS.
+    """
+    problems = []
+    if not os.path.exists(DARK_THEME_INDEX):
+        problems.append("falta %s/index.theme" % DARK_THEME_NAME)
+    else:
+        with open(DARK_THEME_INDEX, encoding="utf-8") as handle:
+            index_text = handle.read()
+        if ("GtkTheme=" + DARK_THEME_NAME) not in index_text:
+            problems.append("index.theme no declara GtkTheme=%s" % DARK_THEME_NAME)
+    if not os.path.exists(DARK_THEME_CSS):
+        problems.append("falta %s/gtk-3.0/gtk.css" % DARK_THEME_NAME)
+    else:
+        with open(DARK_THEME_CSS, encoding="utf-8") as handle:
+            css_text = handle.read()
+        targets = []
+        for m in IMPORT_RE.finditer(css_text):
+            target = (m.group(1) or m.group(2) or m.group(3) or "").strip()
+            if target:
+                targets.append(target)
+        reexport = [t for t in targets if t.endswith("gtk-dark.css")]
+        if not reexport:
+            problems.append("gtk.css no reexporta gtk-dark.css")
+        else:
+            target = reexport[0]
+            # El @import es relativo a la carpeta hermana instalada, no a este
+            # repo: se reproduce la instalacion documentada en un directorio
+            # temporal (fuera del worktree) y se comprueba que resuelve.
+            scratch = tempfile.mkdtemp(prefix="turtleglasses-theme-")
+            try:
+                os.symlink(THEME_ROOT, os.path.join(scratch, "TurtleGlasses-GTK"))
+                os.symlink(DARK_THEME_DIR, os.path.join(scratch, DARK_THEME_NAME))
+                installed_css = os.path.join(scratch, DARK_THEME_NAME, "gtk-3.0", "gtk.css")
+                resolved = os.path.normpath(
+                    os.path.join(os.path.dirname(installed_css), target))
+                if os.path.realpath(resolved) != os.path.realpath(DARK_ENTRY_CSS):
+                    problems.append(
+                        "el @import %s no resuelve a gtk-3.0/gtk-dark.css al instalar "
+                        "ambas carpetas como hermanas" % target)
+            finally:
+                shutil.rmtree(scratch, ignore_errors=True)
+    if problems:
+        report.add("dark-theme-selectable", False, "; ".join(problems))
+    else:
+        report.add("dark-theme-selectable", True,
+                   "%s/index.theme declara su nombre y reexporta gtk-dark.css" % DARK_THEME_NAME)
+
+
+def render_dark_gallery():
+    """Inyecta gtk-dark.css como provider de aplicación y renderiza la galería.
+
+    No depende de que la variante oscura esté instalada: el CSS oscuro se carga
+    directamente desde el repositorio. English: render the dark entrypoint via an
+    application-priority CSS provider, independent of installed theme resolution.
+    """
+    if not os.path.exists(DARK_ENTRY_CSS):
+        return None, None, None, None, "no existe gtk-3.0/gtk-dark.css"
+    try:
+        provider = Gtk.CssProvider()
+        provider.load_from_path(DARK_ENTRY_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        win = Gtk.OffscreenWindow()
+        win.set_size_request(320, 420)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_margin_top(6)
+        box.set_margin_bottom(6)
+        box.set_margin_start(6)
+        box.set_margin_end(6)
+        win.add(box)
+
+        hb = Gtk.HeaderBar()
+        hb.set_title("TurtleGlasses Dark")
+        hb.set_show_close_button(False)
+        box.pack_start(hb, False, False, 0)
+
+        plain = Gtk.Button(label="Botón")
+        box.pack_start(plain, False, False, 0)
+
+        sw = Gtk.Switch()
+        sw.set_active(True)
+        box.pack_start(sw, False, False, 0)
+
+        entry = Gtk.Entry()
+        entry.set_text("texto seleccionado")
+        box.pack_start(entry, False, False, 0)
+
+        store = Gtk.ListStore(str)
+        for value in ("uno", "dos", "tres"):
+            store.append((value,))
+        view = Gtk.TreeView(model=store)
+        view.append_column(Gtk.TreeViewColumn("Columna", Gtk.CellRendererText(), text=0))
+        view.set_size_request(260, 80)
+        view.get_selection().select_path(Gtk.TreePath.new_from_string("1"))
+        box.pack_start(view, False, False, 0)
+
+        win.show_all()
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        return win.get_pixbuf(), win, plain, sw, None
+    except Exception as exc:  # degrade gracefully, never emit a traceback
+        return None, None, None, None, str(exc)
+
+
+def check_dark_window_bg(report, tokens, pixbuf):
+    rgb, reason = require_rgb(tokens, "tk_bg")
+    if rgb is None:
+        report.add("dark-window-bg", False, "no se pudo verificar: %s" % reason)
+        return
+    if pixbuf is None:
+        report.add("dark-window-bg", False, "renderizado no disponible")
+        return
+    observed = pixel_at(pixbuf, 2, 2)
+    report.add("dark-window-bg", observed == rgb,
+               "px(2,2)=%s, se esperaba tk_bg %s" % (
+                   hex_str(observed) if observed else "fuera de rango", hex_str(rgb)))
+
+
+def check_dark_switch_knob(report, tokens, pixbuf, win, switch):
+    """El knob del switch debe ser claro sobre el track de acento oscuro.
+
+    English: the switch knob must be light against the dark accent track.
+    """
+    knob_rgb, knob_reason = require_rgb(tokens, "tk_fg")
+    track_rgb, track_reason = require_rgb(tokens, "tk_accent")
+    if knob_rgb is None or track_rgb is None:
+        report.add("dark-switch-knob", False,
+                   "no se pudo verificar: %s" % (knob_reason if knob_rgb is None else track_reason))
+        return
+    if pixbuf is None or win is None or switch is None:
+        report.add("dark-switch-knob", False, "renderizado no disponible")
+        return
+    pos = switch.translate_coordinates(win, 0, 0)
+    if pos is None:
+        report.add("dark-switch-knob", False, "no se pudo ubicar el switch en la ventana")
+        return
+    alloc = switch.get_allocation()
+    x0, y0 = int(round(pos[0])), int(round(pos[1]))
+    x1, y1 = x0 + alloc.width, y0 + alloc.height
+    knob = count_color_pixels(pixbuf, knob_rgb, x0, y0, x1, y1)
+    track = count_color_pixels(pixbuf, track_rgb, x0, y0, x1, y1)
+    ok = knob >= 40 and track >= 40
+    report.add("dark-switch-knob", ok,
+               "knob tk_fg=%d px, track tk_accent=%d px" % (knob, track))
+
+
+def render_dark_toolbar():
+    """Renderiza una GtkToolbar oscura para medir la superficie de sus botones.
+
+    English: render a GtkToolbar through the dark entrypoint so the toolbar
+    button surface can be measured independently of the installed theme.
+    """
+    if not os.path.exists(DARK_ENTRY_CSS):
+        return None, None, None, None, "no existe gtk-3.0/gtk-dark.css"
+    try:
+        provider = Gtk.CssProvider()
+        provider.load_from_path(DARK_ENTRY_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        win = Gtk.OffscreenWindow()
+        win.set_size_request(320, 120)
+        toolbar = Gtk.Toolbar()
+        toolbar.set_style(Gtk.ToolbarStyle.ICONS)
+        buttons = []
+        for icon_name in ("document-open", "zoom-in", "media-playback-start"):
+            item = Gtk.ToolButton()
+            item.set_icon_name(icon_name)
+            toolbar.insert(item, -1)
+            buttons.append(item)
+        win.add(toolbar)
+        win.show_all()
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        return win.get_pixbuf(), win, toolbar, buttons, None
+    except Exception as exc:  # degrade gracefully, never emit a traceback
+        return None, None, None, None, str(exc)
+
+
+def check_dark_toolbar_buttons(report, tokens):
+    """En oscuro los botones de toolbar tienen que separarse de la barra.
+
+    English: the dark variant gives GtkToolButton's inner flat button a
+    tk_toolbar_button surface that must separate at least 3:1 from tk_chrome.
+    """
+    surface_rgb, surface_reason = require_rgb(tokens, "tk_toolbar_button")
+    bar_rgb, bar_reason = require_rgb(tokens, "tk_chrome")
+    if surface_rgb is None or bar_rgb is None:
+        report.add("dark-toolbar-buttons", False,
+                   "no se pudo verificar: %s" %
+                   (surface_reason if surface_rgb is None else bar_reason))
+        return
+    pixbuf, win, toolbar, buttons, error = render_dark_toolbar()
+    if toolbar is None:
+        report.add("dark-toolbar-buttons", False,
+                   "no se pudo renderizar la toolbar oscura: %s" % error)
+        return
+    pos = toolbar.translate_coordinates(win, 0, 0)
+    if pos is None:
+        report.add("dark-toolbar-buttons", False,
+                   "no se pudo ubicar la toolbar en la ventana")
+        return
+    alloc = toolbar.get_allocation()
+    x0, y0 = int(round(pos[0])), int(round(pos[1]))
+    x1, y1 = x0 + alloc.width, y0 + alloc.height
+    surface = count_color_pixels(pixbuf, surface_rgb, x0, y0, x1, y1)
+    bar = count_color_pixels(pixbuf, bar_rgb, x0, y0, x1, y1)
+    # Tres umbrales de 3:1 (contraste de componentes): contra la barra, contra
+    # el icono simbolico tk_fg y contra el icono no simbolico de color oscuro
+    # incrustado que traen apps como Ristretto (su glifo es #282828 y ningun
+    # tema lo recolorea). La superficie se elige en ese tramo.
+    separation = wcag_contrast(surface_rgb, bar_rgb)
+    symbolic_glyph = wcag_contrast(require_rgb(tokens, "tk_fg")[0], surface_rgb)
+    baked_glyph = wcag_contrast((0x28, 0x28, 0x28), surface_rgb)
+    ok = (surface >= 400 and bar >= 100 and separation >= 3.0
+          and symbolic_glyph >= 3.0 and baked_glyph >= 3.0)
+    report.add("dark-toolbar-buttons", ok,
+               "superficie tk_toolbar_button=%d px, separacion tk_chrome=%d px, "
+               "contraste superficie/barra=%.2f:1, icono simbolico/%.2f:1, "
+               "icono incrustado/%.2f:1 (minimo 3.0:1 los tres)" % (
+                   surface, bar, separation, symbolic_glyph, baked_glyph))
+
+
+def run_dark_suite(report, light_tokens):
+    if os.path.exists(DARK_ENTRY_CSS):
+        report.add("dark-entry", True, "gtk-3.0/gtk-dark.css presente")
+    else:
+        report.add("dark-entry", False, "no existe gtk-3.0/gtk-dark.css")
+    dark_tokens = check_dark_tokens(report, light_tokens)
+    probe_css_parse(report, DARK_ENTRY_CSS, "dark-parse", "gtk-3.0/gtk-dark.css")
+    check_dark_imports(report)
+    check_dark_theme_entry(report)
+    dark_msg = ("capa de tokens oscura ausente "
+                "(no existe gtk-3.0/parts-dark/00-tokens-dark.css)")
+    run_contrast_checks(report, dark_tokens, CONTRAST_RULES, prefix="dark-",
+                        token_message=dark_msg)
+    run_contrast_checks(report, dark_tokens, DARK_EXTRA_CONTRAST, prefix="dark-",
+                        token_message=dark_msg)
+    if GTK_OK:
+        pixbuf, win, plain, switch, error = render_dark_gallery()
+    else:
+        pixbuf, win, plain, switch, error = (None, None, None, None,
+                                             "módulo gi/Gtk no disponible")
+    if pixbuf is None:
+        report.add("dark-render-gallery", False,
+                   "no se pudo renderizar la galería oscura: %s" % error)
+    else:
+        report.add("dark-render-gallery", True, "galería oscura %dx%d" % (
+            pixbuf.get_width(), pixbuf.get_height()))
+    check_dark_window_bg(report, dark_tokens, pixbuf)
+    check_button_border(report, dark_tokens, pixbuf, win, plain,
+                        check_id="dark-button-border")
+    check_dark_switch_knob(report, dark_tokens, pixbuf, win, switch)
+    check_dark_toolbar_buttons(report, dark_tokens)
 
 
 def main():
@@ -592,6 +944,7 @@ def main():
         check_color_presence(report, tokens, pixbuf, check_id, token, description)
     check_no_stray_chrome(report, pixbuf)
     run_contrast_checks(report, tokens)
+    run_dark_suite(report, tokens)
     return report.emit()
 
 
