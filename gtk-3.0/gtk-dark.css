@@ -1,0 +1,20 @@
+/* ==========================================================================
+   TurtleGlasses-GTK — variante oscura para GTK3.
+
+   Punto de entrada alternativo: reutiliza los parciales estructurales de la
+   variante clara y sustituye solo la capa de color y los ajustes que no se
+   resuelven con tokens. La variante clara (gtk.css) queda intacta.
+
+   GTK carga este archivo cuando la aplicacion pide variante oscura
+   (GTK_THEME=TurtleGlasses-GTK:dark o gtk-application-prefer-dark-theme=1).
+   ========================================================================== */
+@import url("parts/00-tokens.css");
+@import url("parts-dark/00-tokens-dark.css");
+@import url("parts/01-base.css");
+@import url("parts/02-chrome.css");
+@import url("parts/03-controls.css");
+@import url("parts/04-views.css");
+@import url("parts/05-menus.css");
+@import url("parts/06-scroll.css");
+@import url("parts/07-feedback.css");
+@import url("parts-dark/10-overrides-dark.css");

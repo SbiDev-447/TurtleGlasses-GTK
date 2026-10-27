@@ -1,0 +1,80 @@
+/* ==========================================================================
+   00-tokens-dark.css - Capa de tokens de la variante oscura.
+   No redefine el bloque de alias GTK: gtk-dark.css importa primero
+   parts/00-tokens.css, asi que theme_*, borders, wm_* y compania siguen
+   apuntando a los mismos simbolos tk_* y heredan estos valores.
+
+   Referencia cromatica: Turtle Glasses Dark de TurtleGlassesVSCode
+   (fondo #06080f, seleccion #263356, texto #f3f6f9, cian #7fb4ca).
+   La variante clara no se toca: esta capa solo existe en gtk-dark.css.
+   ========================================================================== */
+
+/* Superficies (azul tinta) */
+@define-color tk_ivory          #0b1019; /* areas de texto, base */
+@define-color tk_bg             #06080f; /* FIRMADO: fondo de ventana oscuro */
+@define-color tk_chrome         #141821; /* headerbar, toolbar, menubar, tabs */
+@define-color tk_panel          #0f141d; /* sidebar, paneles secundarios */
+@define-color tk_sunken         #04060b; /* troughs, track de scrollbar, insets */
+@define-color tk_button         #1b2130; /* boton en reposo */
+@define-color tk_hover          #232a40; /* hover sutil */
+@define-color tk_active         #263356; /* pressed / checked */
+
+/* Bordes */
+@define-color tk_border         #2f3a52;
+@define-color tk_border_soft    #232a40;
+@define-color tk_border_strong  #3a4a75;
+
+/* Acento navy (misma seleccion que el tema Dark del editor) */
+@define-color tk_accent         #263356;
+@define-color tk_accent_hover   #2f3f68;
+@define-color tk_accent_active  #1d2740;
+@define-color tk_on_accent      #f3f6f9;
+@define-color tk_accent_soft    rgba(127, 180, 202, 0.24);
+@define-color tk_accent_veil    rgba(127, 180, 202, 0.42);
+
+/* Texto */
+@define-color tk_fg             #f3f6f9;
+@define-color tk_fg_secondary   #96a2b0;
+@define-color tk_fg_muted       #5c6170;
+@define-color tk_fg_disabled    #4a5162;
+
+/* Semanticos capa FORMA (rellenos, bordes e indicadores no-texto) */
+@define-color tk_error          #cb7c94;
+@define-color tk_warning        #d9a441;
+@define-color tk_success        #7aa89f;
+@define-color tk_info           #7fb4ca;
+@define-color tk_gold           #e0c15a;
+
+/* Semanticos capa TEXTO (AA >= 4.5:1 sobre fondo oscuro) */
+@define-color tk_error_text     #e6a0b4;
+@define-color tk_warning_text   #ffe066;
+@define-color tk_success_text   #b7cc85;
+@define-color tk_gold_text      #e0c15a;
+
+/* Rellenos con texto claro encima (>= 4.5:1 con tk_on_accent) */
+@define-color tk_error_fill     #a3465f;
+
+/* Enlaces */
+@define-color tk_link           #7fb4ca;
+@define-color tk_link_hover     #a3cfe0;
+
+/* Backdrop (ventana sin foco) */
+@define-color tk_bg_backdrop      #04060b;
+@define-color tk_ivory_backdrop   #080c14;
+@define-color tk_chrome_backdrop  #10141c;
+@define-color tk_fg_backdrop      #7c8698;
+@define-color tk_border_backdrop  #1b2130;
+
+/* Sombras (negras: las marrones del tema claro no existen aqui) */
+@define-color tk_shadow        rgba(0, 0, 0, 0.60);
+@define-color tk_shadow_soft   rgba(0, 0, 0, 0.38);
+
+/* Superficie de los botones de toolbar. El problema no es solo despegarla de
+   tk_chrome: hay apps (Ristretto 0.13) cuyos iconos de toolbar NO son
+   simbolicos, traen su color oscuro incrustado y ningun tema puede
+   recolorearlos; sobre la barra desnuda quedan en 1.20:1. La superficie se
+   elige en el tramo donde los dos tipos de icono superan 3:1: el oscuro
+   incrustado (#282828) queda en 3.50:1 y el simbolico (tk_fg) en 3.89:1,
+   con 4.21:1 contra la barra. */
+@define-color tk_toolbar_button       #6478bf;
+@define-color tk_toolbar_button_hover #7489d1;

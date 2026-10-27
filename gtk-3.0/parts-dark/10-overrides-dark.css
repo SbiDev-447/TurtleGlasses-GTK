@@ -1,0 +1,194 @@
+/* ==========================================================================
+   10-overrides-dark.css - Ajustes estructurales exclusivos de la variante
+   oscura. Solo contiene lo que no se resuelve redefiniendo tokens: el acento
+   navy es demasiado oscuro para anillos de foco, el knob del switch necesita
+   ser claro, la progresion de la scrollbar invierte hover y reposo, y los
+   botones de toolbar necesitan superficie propia para separarse de la barra.
+
+   Se importa al final de gtk-dark.css; la variante clara no lo ve.
+   ========================================================================== */
+
+/* ----------------------------------------------------------------
+   Anillo de foco: el acento navy no contrasta sobre fondo oscuro.
+   Se usa el cian de enlace (tk_link), con la misma especificidad y
+   posterior en cascada para ganar a cada regla de focus original.
+   ---------------------------------------------------------------- */
+*:link:focus,
+button:focus,
+entry:focus,
+spinbutton:focus,
+combobox button.combo:focus,
+check:focus,
+radio:focus,
+switch:focus,
+headerbar entry:focus,
+headerbar button:focus,
+button.titlebutton:focus,
+menubar > menuitem:focus,
+notebook tab:focus,
+stackswitcher > button:focus,
+treeview.view header button:focus,
+modelbutton:focus,
+modelbutton.flat:focus,
+calendar:focus {
+  outline-color: @tk_link;
+}
+
+/* ----------------------------------------------------------------
+   Indicadores que en el tema claro usan el acento como color de
+   forma o de texto. Sobre fondo oscuro se cambian al cian.
+   ---------------------------------------------------------------- */
+spinner {
+  color: @tk_link;
+}
+
+calendar.highlight {
+  color: @tk_link;
+}
+
+/* En el tema claro este estado queda casi invisible (on_accent sobre
+   marfil backdrop); en oscuro se fuerza el color de texto de backdrop. */
+calendar.highlight:backdrop {
+  color: @tk_fg_backdrop;
+}
+
+/* ----------------------------------------------------------------
+   Progreso: el editor usa cian para progressBar.background.
+   ---------------------------------------------------------------- */
+entry progress,
+scale highlight,
+progressbar progress {
+  background-color: @tk_link;
+}
+
+scale highlight:backdrop,
+progressbar progress:backdrop {
+  background-color: @tk_link;
+}
+
+/* ----------------------------------------------------------------
+   Scrollbar: en el tema claro el hover es mas claro que el reposo.
+   Aqui el reposo usa tk_border, el hover tk_border_strong y el
+   arrastre el cian, para que la progresion no se invierta.
+   ---------------------------------------------------------------- */
+scrollbar slider {
+  background-color: @tk_border;
+}
+
+scrollbar slider:hover {
+  background-color: @tk_border_strong;
+}
+
+scrollbar slider:active {
+  background-color: @tk_link;
+}
+
+scrollbar.overlay-indicator slider {
+  background-color: @tk_border;
+}
+
+scrollbar.overlay-indicator slider:hover {
+  background-color: @tk_border_strong;
+}
+
+scrollbar.overlay-indicator slider:active {
+  background-color: @tk_link;
+}
+
+scrollbar:backdrop slider {
+  background-color: @tk_border_backdrop;
+}
+
+scrollbar slider:active:backdrop {
+  background-color: @tk_link;
+}
+
+/* ----------------------------------------------------------------
+   Switch: el knob claro es la unica superficie que debe seguir
+   siendo clara sobre el track (sunken o acento).
+   ---------------------------------------------------------------- */
+switch slider {
+  background-color: @tk_fg;
+  border-color: @tk_border_strong;
+}
+
+switch slider:hover {
+  background-color: @tk_fg;
+}
+
+switch slider:active {
+  background-color: @tk_on_accent;
+}
+
+switch:checked slider {
+  background-color: @tk_fg;
+  border-color: @tk_accent;
+}
+
+switch slider:disabled {
+  background-color: @tk_border_soft;
+  border-color: @tk_border;
+}
+
+switch slider:backdrop {
+  background-color: @tk_fg_backdrop;
+  border-color: @tk_border_backdrop;
+}
+
+switch:checked slider:backdrop {
+  background-color: @tk_fg_backdrop;
+  border-color: @tk_accent;
+}
+
+/* ----------------------------------------------------------------
+   Zonas de arrastre y de soltar: el borde de acento navy desaparece
+   sobre fondo oscuro; se marca con el cian.
+   ---------------------------------------------------------------- */
+rubberband,
+iconview rubberband {
+  border-color: @tk_link;
+}
+
+*:drop(active) {
+  border-color: @tk_link;
+}
+
+/* ----------------------------------------------------------------
+   Botones de toolbar (GtkToolButton). En GTK3 su boton interno es
+   button.image-button.flat: fondo transparente sobre tk_chrome, asi que en
+   oscuro la barra y el boton se funden. La superficie se elige clara a
+   proposito: hay apps con iconos de toolbar no simbolicos, de color oscuro
+   incrustado, que el tema no puede recolorear, y solo se leen sobre una
+   superficie clara. Borde oscuro para recortar el boton. Margen 1px +
+   padding 3px para separarlos sin que la barra crezca.
+   ---------------------------------------------------------------- */
+toolbar button.flat {
+  background-color: @tk_toolbar_button;
+  border-color: @tk_accent;
+  margin: 1px;
+  padding: 3px;
+}
+
+toolbar button.flat:hover {
+  background-color: @tk_toolbar_button_hover;
+  border-color: @tk_accent;
+}
+
+toolbar button.flat:active,
+toolbar button.flat:checked {
+  background-color: shade(@tk_toolbar_button, 0.80);
+  border-color: @tk_accent;
+}
+
+toolbar button.flat:backdrop {
+  background-color: @tk_toolbar_button;
+  border-color: @tk_border_backdrop;
+  color: @tk_on_accent;
+}
+
+toolbar button.flat:disabled,
+toolbar button.flat:disabled:backdrop {
+  background-color: @tk_panel;
+  border-color: @tk_border_backdrop;
+  color: @tk_fg_disabled;
+}
