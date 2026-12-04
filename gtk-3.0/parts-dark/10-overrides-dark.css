@@ -156,39 +156,68 @@ iconview rubberband {
 /* ----------------------------------------------------------------
    Botones de toolbar (GtkToolButton). En GTK3 su boton interno es
    button.image-button.flat: fondo transparente sobre tk_chrome, asi que en
-   oscuro la barra y el boton se funden. La superficie se elige clara a
-   proposito: hay apps con iconos de toolbar no simbolicos, de color oscuro
-   incrustado, que el tema no puede recolorear, y solo se leen sobre una
-   superficie clara. Borde oscuro para recortar el boton. Margen 1px +
-   padding 3px para separarlos sin que la barra crezca.
+   oscuro la barra y el boton se funden. La superficie pizarra, menos saturada,
+   mantiene 3:1 para glifos fijos claros u oscuros y para iconos simbolicos,
+   que el tema de iconos no siempre deja recolorear. El borde recorta el boton.
+   Margen 1px + padding 3px los separa sin que crezca la barra.
    ---------------------------------------------------------------- */
 toolbar button.flat {
   background-color: @tk_toolbar_button;
   border-color: @tk_accent;
+  border-style: solid;
+  border-width: 1px;
   margin: 1px;
   padding: 3px;
 }
 
 toolbar button.flat:hover {
   background-color: @tk_toolbar_button_hover;
-  border-color: @tk_accent;
+  border-color: @tk_on_accent;
+  border-width: 1px;
+  padding: 3px;
 }
 
 toolbar button.flat:active,
 toolbar button.flat:checked {
-  background-color: shade(@tk_toolbar_button, 0.80);
-  border-color: @tk_accent;
+  background-color: @tk_toolbar_button_active;
+  border-color: @tk_on_accent;
+  border-width: 2px;
+  padding: 2px;
 }
 
 toolbar button.flat:backdrop {
   background-color: @tk_toolbar_button;
   border-color: @tk_border_backdrop;
+  border-width: 1px;
+  padding: 3px;
   color: @tk_on_accent;
 }
 
 toolbar button.flat:disabled,
 toolbar button.flat:disabled:backdrop {
-  background-color: @tk_panel;
+  background-color: @tk_toolbar_button_hover;
   border-color: @tk_border_backdrop;
-  color: @tk_fg_disabled;
+  border-width: 1px;
+  padding: 3px;
+  color: @tk_on_accent;
+  opacity: 0.95;
+}
+
+toolbar button.flat:active:backdrop,
+toolbar button.flat:checked:backdrop {
+  background-color: @tk_toolbar_button_active;
+  border-color: @tk_on_accent;
+  border-width: 2px;
+  padding: 2px;
+  color: @tk_on_accent;
+}
+
+toolbar button.flat:disabled:active:backdrop,
+toolbar button.flat:disabled:checked:backdrop {
+  background-color: @tk_toolbar_button_hover;
+  border-color: @tk_border_backdrop;
+  border-width: 1px;
+  padding: 3px;
+  color: @tk_on_accent;
+  opacity: 0.95;
 }

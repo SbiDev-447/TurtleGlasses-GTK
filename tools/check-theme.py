@@ -56,6 +56,7 @@ DEFINE_COLOR_RE = re.compile(r"@define-color\s+([A-Za-z_][A-Za-z0-9_-]*)\s+([^;]
 RGBA_RE = re.compile(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([0-9.]+)\s*\)")
 RGB_RE = re.compile(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 IMPORT_RE = re.compile(r"@import\s+(?:url\(\s*)?(?:\"([^\"]+)\"|'([^']+)'|([^)\s;]+))", re.IGNORECASE)
+CSS_RULE_RE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 # (check_id, fg token, bg token, minimum ratio, informational)
 CONTRAST_RULES = [
     ("contrast-fg-bg", "tk_fg", "tk_bg", 4.5, False),
@@ -63,8 +64,87 @@ CONTRAST_RULES = [
     ("contrast-on-accent", "tk_on_accent", "tk_accent", 4.5, False),
     ("contrast-secondary-bg", "tk_fg_secondary", "tk_bg", 4.5, False),
     ("contrast-secondary-ivory", "tk_fg_secondary", "tk_ivory", 4.5, False),
+    ("contrast-warning-bg", "tk_warning_text", "tk_bg", 4.5, False),
     ("contrast-muted-bg", "tk_fg_muted", "tk_bg", 3.0, False),
     ("contrast-disabled-bg", "tk_fg_disabled", "tk_bg", 2.5, True),
+]
+CSS_CONTRAST_RULES = [
+    ("subtitle-chrome", "parts/02-chrome.css", "headerbar .subtitle",
+     "tk_fg_secondary", "parts/02-chrome.css", "headerbar", "tk_chrome", 4.5),
+    ("subtitle-chrome-backdrop", "parts/02-chrome.css",
+     "headerbar .subtitle:backdrop", "tk_fg_secondary",
+     "parts/02-chrome.css", "headerbar:backdrop", "tk_chrome_backdrop", 4.5),
+    ("tab-chrome", "parts/02-chrome.css", "notebook tab",
+     "tk_fg_secondary", "parts/02-chrome.css", "notebook tab", "tk_chrome", 4.5),
+    ("tab-chrome-backdrop", "parts/02-chrome.css", "notebook tab:backdrop",
+     "tk_fg_secondary", "parts/02-chrome.css", "notebook tab:backdrop",
+     "tk_chrome_backdrop", 4.5),
+    ("tab-checked-backdrop", "parts/02-chrome.css",
+     "notebook tab:checked:backdrop", "tk_fg_secondary",
+     "parts/02-chrome.css", "notebook tab:checked:backdrop",
+     "tk_bg_backdrop", 4.5),
+    ("menu-accelerator", "parts/05-menus.css",
+     "menu menuitem label.accelerator", "tk_fg_secondary",
+     "parts/05-menus.css", ".menu", "tk_ivory", 4.5),
+    ("menu-accelerator-backdrop", "parts/05-menus.css",
+     "menu menuitem label.accelerator", "tk_fg_secondary",
+     "parts/05-menus.css", ".menu:backdrop", "tk_bg_backdrop", 4.5),
+    ("warning-ivory", "parts/07-feedback.css", "infobar.warning label",
+     "tk_warning_text", "parts/07-feedback.css", "infobar", "tk_ivory", 4.5),
+    ("warning-ivory-backdrop", "parts/07-feedback.css",
+     "infobar.warning label", "tk_warning_text",
+     "parts/07-feedback.css", "infobar:backdrop", "tk_ivory_backdrop", 4.5),
+]
+LIGHT_CALENDAR_CONTRAST_RULES = [
+    ("calendar-highlight-backdrop", "parts/07-feedback.css",
+     "calendar.highlight:backdrop", "tk_fg_backdrop",
+     "parts/07-feedback.css", "calendar:backdrop", "tk_ivory_backdrop", 4.5),
+]
+DARK_CALENDAR_CONTRAST_RULES = [
+    ("calendar-highlight-backdrop", "parts-dark/10-overrides-dark.css",
+     "calendar.highlight:backdrop", "tk_fg_backdrop",
+     "parts/07-feedback.css", "calendar:backdrop", "tk_ivory_backdrop", 4.5),
+]
+DARK_TOOLBAR_DISABLED_OPACITY = "0.95"
+DARK_TOOLBAR_STATE_RULES = [
+    ("normal", "toolbar button.flat", "tk_toolbar_button", "tk_fg",
+     "tk_accent", "1px", "3px", None, "tk_chrome", "toolbar"),
+    ("hover", "toolbar button.flat:hover",
+     "tk_toolbar_button_hover", "tk_fg", "tk_on_accent",
+     "1px", "3px", None, "tk_chrome", "toolbar"),
+    ("active", "toolbar button.flat:active",
+     "tk_toolbar_button_active", "tk_fg", "tk_on_accent",
+     "2px", "2px", None, "tk_chrome", "toolbar"),
+    ("checked", "toolbar button.flat:checked",
+     "tk_toolbar_button_active", "tk_fg", "tk_on_accent",
+     "2px", "2px", None, "tk_chrome", "toolbar"),
+    ("active-backdrop", "toolbar button.flat:active:backdrop",
+     "tk_toolbar_button_active", "tk_on_accent", "tk_on_accent",
+     "2px", "2px", None, "tk_chrome_backdrop", "toolbar:backdrop"),
+    ("checked-backdrop", "toolbar button.flat:checked:backdrop",
+     "tk_toolbar_button_active", "tk_on_accent", "tk_on_accent",
+     "2px", "2px", None, "tk_chrome_backdrop", "toolbar:backdrop"),
+    ("backdrop", "toolbar button.flat:backdrop",
+     "tk_toolbar_button", "tk_on_accent", "tk_border_backdrop",
+     "1px", "3px", None,
+     "tk_chrome_backdrop", "toolbar:backdrop"),
+    ("disabled", "toolbar button.flat:disabled",
+     "tk_toolbar_button_hover", "tk_on_accent", "tk_border_backdrop",
+     "1px", "3px", DARK_TOOLBAR_DISABLED_OPACITY,
+     "tk_chrome", "toolbar"),
+    ("disabled-backdrop", "toolbar button.flat:disabled:backdrop",
+      "tk_toolbar_button_hover", "tk_on_accent", "tk_border_backdrop",
+      "1px", "3px", DARK_TOOLBAR_DISABLED_OPACITY,
+      "tk_chrome_backdrop", "toolbar:backdrop"),
+    ("disabled-checked-backdrop",
+     "toolbar button.flat:disabled:checked:backdrop",
+     "tk_toolbar_button_hover", "tk_on_accent", "tk_border_backdrop",
+     "1px", "3px", DARK_TOOLBAR_DISABLED_OPACITY,
+     "tk_chrome_backdrop", "toolbar:backdrop"),
+]
+DARK_TOOLBAR_FIXED_GLYPHS = [
+    ("dark", (0x28, 0x28, 0x28)),
+    ("light", (0xEB, 0xDB, 0xB2)),
 ]
 TOKEN_LAYER_MSG = "capa de tokens ausente (no existe gtk-3.0/parts/00-tokens.css)"
 
@@ -75,7 +155,8 @@ except Exception:
 try:
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gtk, Gdk
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import Gtk, Gdk, GdkPixbuf
     GTK_OK = True
 except Exception:
     GTK_OK = False
@@ -561,6 +642,15 @@ def wcag_contrast(rgb_a, rgb_b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+def composite_over(rgb, background, opacity):
+    return tuple(int(round(opacity * channel + (1.0 - opacity) * base))
+                 for channel, base in zip(rgb, background))
+
+
+def rgb_within_tolerance(actual, expected, tolerance=1):
+    return all(abs(a - e) <= tolerance for a, e in zip(actual, expected))
+
+
 def run_contrast_checks(report, tokens, rules=CONTRAST_RULES, prefix="",
                         token_message=TOKEN_LAYER_MSG):
     for check_id, fg, bg, minimum, informational in rules:
@@ -577,7 +667,69 @@ def run_contrast_checks(report, tokens, rules=CONTRAST_RULES, prefix="",
         report.add(check_id, ratio >= minimum,
                    "%s %s sobre %s %s: ratio %.2f:1 (mínimo %.1f:1)" % (
                        fg, hex_str(fg_rgb), bg, hex_str(bg_rgb), ratio, minimum),
-                   informational)
+                    informational)
+
+
+def css_declarations_for_selector(path, selector):
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        text = re.sub(r"/\*.*?\*/", "", handle.read(), flags=re.DOTALL)
+    declarations = {}
+    found = False
+    for match in CSS_RULE_RE.finditer(text):
+        selectors = [item.strip() for item in match.group(1).split(",")]
+        if selector not in selectors:
+            continue
+        found = True
+        for declaration in match.group(2).split(";"):
+            if ":" not in declaration:
+                continue
+            name, value = declaration.split(":", 1)
+            declarations[name.strip().lower()] = value.strip()
+    return declarations if found else None
+
+
+def check_css_contrast_rule(report, tokens, rule, prefix=""):
+    (check_id, fg_path, fg_selector, fg_token,
+     bg_path, bg_selector, bg_token, minimum) = rule
+    check_id = prefix + "css-contrast-" + check_id
+    fg_css = os.path.join(GTK_3_0, fg_path)
+    bg_css = os.path.join(GTK_3_0, bg_path)
+    fg_declarations = css_declarations_for_selector(fg_css, fg_selector)
+    bg_declarations = css_declarations_for_selector(bg_css, bg_selector)
+    if fg_declarations is None or bg_declarations is None:
+        missing = fg_selector if fg_declarations is None else bg_selector
+        report.add(check_id, False, "no se encontró el selector `%s`" % missing)
+        return
+
+    actual_fg = fg_declarations.get("color")
+    actual_bg = bg_declarations.get("background-color")
+    expected_fg = "@" + fg_token
+    expected_bg = "@" + bg_token
+    if actual_fg != expected_fg or actual_bg != expected_bg:
+        report.add(
+            check_id, False,
+            "%s color=%s (esperado %s); %s background-color=%s (esperado %s)" % (
+                fg_selector, actual_fg or "ausente", expected_fg,
+                bg_selector, actual_bg or "ausente", expected_bg))
+        return
+
+    fg_rgb, fg_reason = require_rgb(tokens, fg_token)
+    bg_rgb, bg_reason = require_rgb(tokens, bg_token)
+    if fg_rgb is None or bg_rgb is None:
+        report.add(check_id, False, fg_reason if fg_rgb is None else bg_reason)
+        return
+    ratio = wcag_contrast(fg_rgb, bg_rgb)
+    report.add(
+        check_id, ratio >= minimum,
+        "%s %s sobre %s %s: ratio %.2f:1 (mínimo %.1f:1)" % (
+            fg_token, hex_str(fg_rgb), bg_token, hex_str(bg_rgb), ratio, minimum))
+
+
+def run_css_contrast_checks(report, tokens, rules, prefix=""):
+    for rule in rules:
+        check_css_contrast_rule(report, tokens, rule, prefix)
 
 
 def check_dark_tokens(report, light_tokens):
@@ -826,6 +978,36 @@ def render_dark_toolbar():
         return None, None, None, None, str(exc)
 
 
+def render_dark_disabled_baked_icons():
+    """Render disabled toolbar buttons with fixed dark and light glyph fixtures."""
+    try:
+        provider = Gtk.CssProvider()
+        provider.load_from_path(DARK_ENTRY_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        win = Gtk.OffscreenWindow()
+        win.set_size_request(200, 100)
+        toolbar = Gtk.Toolbar()
+        images = []
+        for _name, rgb in DARK_TOOLBAR_FIXED_GLYPHS:
+            glyph = GdkPixbuf.Pixbuf.new(
+                GdkPixbuf.Colorspace.RGB, True, 8, 16, 16)
+            glyph.fill((rgb[0] << 24) | (rgb[1] << 16) | (rgb[2] << 8) | 0xFF)
+            image = Gtk.Image.new_from_pixbuf(glyph)
+            button = Gtk.ToolButton.new(image, None)
+            button.set_sensitive(False)
+            toolbar.insert(button, -1)
+            images.append(image)
+        win.add(toolbar)
+        win.show_all()
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        return win.get_pixbuf(), win, images, None
+    except Exception as exc:  # degrade gracefully, never emit a traceback
+        return None, None, None, str(exc)
+
+
 def check_dark_toolbar_buttons(report, tokens):
     """En oscuro los botones de toolbar tienen que separarse de la barra.
 
@@ -854,10 +1036,9 @@ def check_dark_toolbar_buttons(report, tokens):
     x1, y1 = x0 + alloc.width, y0 + alloc.height
     surface = count_color_pixels(pixbuf, surface_rgb, x0, y0, x1, y1)
     bar = count_color_pixels(pixbuf, bar_rgb, x0, y0, x1, y1)
-    # Tres umbrales de 3:1 (contraste de componentes): contra la barra, contra
-    # el icono simbolico tk_fg y contra el icono no simbolico de color oscuro
-    # incrustado que traen apps como Ristretto (su glifo es #282828 y ningun
-    # tema lo recolorea). La superficie se elige en ese tramo.
+    # This base-state probe checks the toolbar edge, symbolic foreground, and a
+    # representative dark fixed-color glyph. The full state matrix also covers
+    # a light fixed-color glyph (#ebdbb2) and transient toolbar states.
     separation = wcag_contrast(surface_rgb, bar_rgb)
     symbolic_glyph = wcag_contrast(require_rgb(tokens, "tk_fg")[0], surface_rgb)
     baked_glyph = wcag_contrast((0x28, 0x28, 0x28), surface_rgb)
@@ -865,9 +1046,161 @@ def check_dark_toolbar_buttons(report, tokens):
           and symbolic_glyph >= 3.0 and baked_glyph >= 3.0)
     report.add("dark-toolbar-buttons", ok,
                "superficie tk_toolbar_button=%d px, separacion tk_chrome=%d px, "
-               "contraste superficie/barra=%.2f:1, icono simbolico/%.2f:1, "
-               "icono incrustado/%.2f:1 (minimo 3.0:1 los tres)" % (
-                   surface, bar, separation, symbolic_glyph, baked_glyph))
+                "contraste superficie/barra=%.2f:1, icono simbolico/%.2f:1, "
+                "icono incrustado/%.2f:1 (minimo 3.0:1 los tres)" % (
+                    surface, bar, separation, symbolic_glyph, baked_glyph))
+
+
+def check_dark_toolbar_states(report, tokens):
+    css_path = os.path.join(GTK_3_0, "parts-dark", "10-overrides-dark.css")
+    toolbar_css = os.path.join(GTK_3_0, "parts", "02-chrome.css")
+    base_controls_css = os.path.join(GTK_3_0, "parts", "03-controls.css")
+    for (state, selector, surface_token, symbol_token, border_token,
+         expected_border_width, expected_padding, expected_opacity,
+         bar_token, bar_selector) in DARK_TOOLBAR_STATE_RULES:
+        check_id = "dark-toolbar-state-" + state
+        declarations = css_declarations_for_selector(css_path, selector)
+        if declarations is None:
+            report.add(check_id, False,
+                       "no se encontró el selector `%s`" % selector)
+            continue
+        bar_declarations = css_declarations_for_selector(toolbar_css, bar_selector)
+        if bar_declarations is None:
+            report.add(check_id, False,
+                       "no se encontró la superficie de barra `%s`" % bar_selector)
+            continue
+        expected_surface = "@" + surface_token
+        actual_surface = declarations.get("background-color")
+        expected_bar = "@" + bar_token
+        actual_bar = bar_declarations.get("background-color")
+        expected_color = "@" + symbol_token
+        if state in ("normal", "hover", "active", "checked"):
+            color_source = css_declarations_for_selector(
+                base_controls_css, "button.flat")
+            actual_color = color_source.get("color") if color_source else None
+            color_source_name = "button.flat inherited color"
+        else:
+            actual_color = declarations.get("color")
+            color_source_name = "state rule"
+        expected_border = "@" + border_token
+        actual_border = declarations.get("border-color")
+        actual_border_width = declarations.get("border-width")
+        actual_padding = declarations.get("padding")
+        opacity_ok = (expected_opacity is None
+                      or declarations.get("opacity") == expected_opacity)
+        if (actual_surface != expected_surface
+                or actual_bar != expected_bar
+                or actual_border != expected_border
+                or actual_border_width != expected_border_width
+                or actual_padding != expected_padding
+                or actual_color != expected_color
+                or not opacity_ok):
+            report.add(
+                check_id, False,
+                "%s background=%s (esperado %s), %s background=%s (esperado %s), "
+                "border=%s/%s (esperado %s/%s), color=%s (%s; esperado %s%s)" % (
+                    selector, actual_surface or "ausente", expected_surface,
+                    bar_selector, actual_bar or "ausente", expected_bar,
+                    actual_border or "ausente", actual_border_width or "inherited",
+                    expected_border, expected_border_width,
+                    actual_color or "heredado",
+                    color_source_name, expected_color,
+                    ", opacity " + expected_opacity
+                    if expected_opacity is not None else ""))
+            continue
+
+        surface_rgb, surface_reason = require_rgb(tokens, surface_token)
+        symbol_rgb, symbol_reason = require_rgb(tokens, symbol_token)
+        border_rgb, border_reason = require_rgb(tokens, border_token)
+        bar_rgb, bar_reason = require_rgb(tokens, bar_token)
+        if (surface_rgb is None or symbol_rgb is None
+                or border_rgb is None or bar_rgb is None):
+            report.add(check_id, False,
+                       surface_reason if surface_rgb is None else
+                       symbol_reason if symbol_rgb is None else
+                       border_reason if border_rgb is None else bar_reason)
+            continue
+        opacity = float(expected_opacity) if expected_opacity is not None else 1.0
+        effective_surface = composite_over(surface_rgb, bar_rgb, opacity)
+        effective_symbol = composite_over(symbol_rgb, bar_rgb, opacity)
+        fixed_glyphs = []
+        for glyph_name, glyph_rgb in DARK_TOOLBAR_FIXED_GLYPHS:
+            effective_glyph = composite_over(glyph_rgb, bar_rgb, opacity)
+            fixed_glyphs.append(
+                (glyph_name, wcag_contrast(effective_glyph, effective_surface)))
+        symbolic_glyph = wcag_contrast(effective_symbol, effective_surface)
+        separation = wcag_contrast(effective_surface, bar_rgb)
+        border_cue = wcag_contrast(border_rgb, effective_surface)
+        border_cue_required = state in (
+            "hover", "active", "checked", "active-backdrop",
+            "checked-backdrop")
+        ok = (all(ratio >= 3.0 for _name, ratio in fixed_glyphs)
+              and symbolic_glyph >= 3.0 and separation >= 3.0
+              and (not border_cue_required or border_cue >= 3.0))
+        report.add(
+            check_id, ok,
+            "fijo oscuro/claro=%.2f/%.2f:1, simbolico/superficie=%.2f:1, "
+            "superficie/barra=%.2f:1%s (opacidad %.2f, minimo 3.0:1)" % (
+                fixed_glyphs[0][1], fixed_glyphs[1][1],
+                symbolic_glyph, separation,
+                ", borde de estado/superficie=%.2f:1" % border_cue
+                if border_cue_required else "",
+                opacity))
+
+
+def check_dark_disabled_baked_icon(report, tokens):
+    if not GTK_OK:
+        report.add("dark-toolbar-disabled-glyph", False,
+                   "módulo gi/Gtk/GdkPixbuf no disponible")
+        return
+    surface_rgb, surface_reason = require_rgb(tokens, "tk_toolbar_button_hover")
+    bar_rgb, bar_reason = require_rgb(tokens, "tk_chrome")
+    if surface_rgb is None or bar_rgb is None:
+        report.add("dark-toolbar-disabled-glyph", False,
+                   surface_reason if surface_rgb is None else bar_reason)
+        return
+    pixbuf, win, images, error = render_dark_disabled_baked_icons()
+    if pixbuf is None or win is None or len(images) != len(DARK_TOOLBAR_FIXED_GLYPHS):
+        report.add("dark-toolbar-disabled-glyph", False,
+                   "no se pudo renderizar el glifo fijo: %s" % error)
+        return
+    opacity = float(DARK_TOOLBAR_DISABLED_OPACITY)
+    expected_surface = composite_over(surface_rgb, bar_rgb, opacity)
+    measurements = []
+    for (name, source_rgb), image in zip(DARK_TOOLBAR_FIXED_GLYPHS, images):
+        pos = image.translate_coordinates(win, 0, 0)
+        if pos is None:
+            report.add("dark-toolbar-disabled-glyph", False,
+                       "no se pudo ubicar el glifo %s en la ventana" % name)
+            return
+        alloc = image.get_allocation()
+        x0, y0 = int(round(pos[0])), int(round(pos[1]))
+        glyph = pixel_at(pixbuf, x0 + alloc.width // 2,
+                         y0 + alloc.height // 2)
+        bg_left = pixel_at(pixbuf, x0 - 2, y0 + alloc.height // 2)
+        bg_right = pixel_at(pixbuf, x0 + alloc.width + 2,
+                            y0 + alloc.height // 2)
+        expected_glyph = composite_over(source_rgb, bar_rgb, opacity)
+        if glyph != expected_glyph:
+            report.add(
+                "dark-toolbar-disabled-glyph", False,
+                "%s glyph pixel %s differs from expected %s after opacity %.2f" % (
+                    name, hex_str(glyph) if glyph else "n/d",
+                    hex_str(expected_glyph), opacity))
+            return
+        if (bg_left is None or bg_right is None or bg_left != bg_right
+                or not rgb_within_tolerance(bg_left, expected_surface)):
+            report.add("dark-toolbar-disabled-glyph", False,
+                       "no se pudo medir la superficie esperada para %s" % name)
+            return
+        measurements.append((name, glyph, bg_left, wcag_contrast(glyph, bg_left)))
+    ok = all(ratio >= 3.0 for _name, _glyph, _surface, ratio in measurements)
+    detail = "; ".join("%s %s sobre %s: %.2f:1" % (
+        name, hex_str(glyph), hex_str(surface), ratio)
+        for name, glyph, surface, ratio in measurements)
+    report.add("dark-toolbar-disabled-glyph", ok,
+               "%s (mínimo 3.0:1; glifos y superficie comprobados tras opacidad %.2f)" % (
+                   detail, opacity))
 
 
 def run_dark_suite(report, light_tokens):
@@ -885,6 +1218,10 @@ def run_dark_suite(report, light_tokens):
                         token_message=dark_msg)
     run_contrast_checks(report, dark_tokens, DARK_EXTRA_CONTRAST, prefix="dark-",
                         token_message=dark_msg)
+    run_css_contrast_checks(report, dark_tokens, CSS_CONTRAST_RULES,
+                            prefix="dark-")
+    run_css_contrast_checks(report, dark_tokens, DARK_CALENDAR_CONTRAST_RULES,
+                            prefix="dark-")
     if GTK_OK:
         pixbuf, win, plain, switch, error = render_dark_gallery()
     else:
@@ -901,6 +1238,8 @@ def run_dark_suite(report, light_tokens):
                         check_id="dark-button-border")
     check_dark_switch_knob(report, dark_tokens, pixbuf, win, switch)
     check_dark_toolbar_buttons(report, dark_tokens)
+    check_dark_toolbar_states(report, dark_tokens)
+    check_dark_disabled_baked_icon(report, dark_tokens)
 
 
 def main():
@@ -944,6 +1283,8 @@ def main():
         check_color_presence(report, tokens, pixbuf, check_id, token, description)
     check_no_stray_chrome(report, pixbuf)
     run_contrast_checks(report, tokens)
+    run_css_contrast_checks(report, tokens, CSS_CONTRAST_RULES)
+    run_css_contrast_checks(report, tokens, LIGHT_CALENDAR_CONTRAST_RULES)
     run_dark_suite(report, tokens)
     return report.emit()
 

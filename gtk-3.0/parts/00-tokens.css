@@ -56,7 +56,7 @@
 
 /* Semanticos capa TEXTO (AA >= 4.5:1 sobre beige y marfil) */
 @define-color tk_error_text     #813f55;
-@define-color tk_warning_text   #7f6526;
+@define-color tk_warning_text   #795e22;
 @define-color tk_success_text   #4d6642;
 @define-color tk_gold_text      #815e08;
 

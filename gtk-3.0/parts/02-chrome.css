@@ -95,11 +95,11 @@ headerbar .title:backdrop {
 }
 
 headerbar .subtitle {
-  color: @tk_fg_muted;
+  color: @tk_fg_secondary;
 }
 
 headerbar .subtitle:backdrop {
-  color: @tk_fg_backdrop;
+  color: @tk_fg_secondary;
 }
 
 headerbar entry {
@@ -375,7 +375,7 @@ notebook > header:backdrop {
 
 notebook tab {
   background-color: @tk_chrome;
-  color: @tk_fg_muted;
+  color: @tk_fg_secondary;
   border: 1px solid transparent;
   padding: 4px 12px;
   transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
@@ -427,12 +427,12 @@ notebook > header.right > tab:checked {
 
 notebook tab:backdrop {
   background-color: @tk_chrome_backdrop;
-  color: @tk_fg_backdrop;
+  color: @tk_fg_secondary;
 }
 
 notebook tab:checked:backdrop {
   background-color: @tk_bg_backdrop;
-  color: @tk_fg_backdrop;
+  color: @tk_fg_secondary;
 }
 
 notebook tab:focus {

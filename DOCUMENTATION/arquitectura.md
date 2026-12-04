@@ -63,21 +63,16 @@ resuelve un alias (`theme_bg_color → @tk_bg`) con el **último** valor definid
 así que redefinir solo los `tk_*` basta: el bloque de alias de `parts/00-tokens.css`
 se reutiliza tal cual y apunta a los valores nuevos.
 
-`parts-dark/10-overrides-dark.css` existe solo para lo que el color no resuelve:
-el acento navy es demasiado oscuro para los anillos de foco, el knob del switch
-tiene que seguir siendo claro sobre el track, la progresión de la scrollbar
-(hover más claro que reposo) se invierte en fondo oscuro, y los botones de
-toolbar (`GtkToolButton`, que son `button.flat` transparentes) necesitan
-superficie propia para no fundirse con la barra. No alcanza con despegarla
-(`tk_button` separaba 1.11:1 y seguía leyéndose como parte de la barra): hay
-apps con iconos de toolbar no simbólicos, de color oscuro incrustado, que el
-tema no puede recolorear. `tk_toolbar_button` se elige en el tramo donde los
-tres contrastes superan 3:1: barra 4.21:1, icono simbólico 3.89:1, icono
-incrustado 3.50:1. Se importa al final, de modo que
-gana por cascada a igual especificidad.
+`parts-dark/10-overrides-dark.css` contains dark-only behavior not represented
+by color tokens: cyan focus/progress indicators, the light switch knob, the
+dark scrollbar progression, and slate surfaces for flat toolbar buttons.
+Toolbar surfaces are checked against symbolic icons and representative fixed
+light (`#ebdbb2`) and dark (`#282828`) glyphs. These fixtures protect common
+cases but cannot guarantee contrast for every app-provided icon asset.
 
-La variante clara queda intacta: `gtk.css`, `parts/00-tokens.css`, los parciales
-`01..07` e `index.theme` no cambian ni una línea.
+The light/dark entrypoints still share the same structure, but the current
+contrast rework also updates shared tokens and partials used by the light
+variant; it is not an untouched copy of the previous light palette.
 
 ## Contrato de tokens
 

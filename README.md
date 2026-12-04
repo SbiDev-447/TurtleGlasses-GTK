@@ -39,9 +39,9 @@ el papel.
   `#263356` y texto `#f3f6f9`: la variante oscura reutiliza los parciales
   estructurales y solo sustituye la capa de color. No hay una segunda copia del
   tema.
-- **Cobertura completa de widgets.** Botones, campos de texto, menús, popovers,
-  listas, barras de desplazamiento, infobars y barras de título (CSD). Si es
-  GTK3, tiene estilo.
+- **Common GTK3 widgets styled.** Buttons, text entries, menus, popovers, lists,
+  scrollbars, infobars and CSD titlebars. Application-painted surfaces and
+  widgets without explicit theme rules are not guaranteed.
 - **Sin dependencias ni paso de compilación.** El CSS lo carga GTK
   directamente; no hay nada que construir ni instalar aparte.
 - **Un sistema, no un archivo gigante.** Una capa de tokens semánticos y

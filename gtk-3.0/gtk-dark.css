@@ -1,9 +1,10 @@
 /* ==========================================================================
    TurtleGlasses-GTK — variante oscura para GTK3.
 
-   Punto de entrada alternativo: reutiliza los parciales estructurales de la
-   variante clara y sustituye solo la capa de color y los ajustes que no se
-   resuelven con tokens. La variante clara (gtk.css) queda intacta.
+   Alternative entrypoint: reuses the shared structural partials and overrides
+   dark color tokens plus state-specific adjustments. Shared tokens and partials
+   also contain cross-variant contrast fixes; this entrypoint does not duplicate
+   those rules.
 
    GTK carga este archivo cuando la aplicacion pide variante oscura
    (GTK_THEME=TurtleGlasses-GTK:dark o gtk-application-prefer-dark-theme=1).

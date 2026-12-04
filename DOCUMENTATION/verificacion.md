@@ -10,8 +10,9 @@ python3 tools/check-theme.py
 
 El harness renderiza galerías fuera de pantalla con `gtk-theme-name` puesto en
 `TurtleGlasses-GTK`, mide píxeles y calcula contraste WCAG a partir de los
-tokens. Cubre las dos variantes: 26 comprobaciones del claro y 21 de la oscura.
-Debe terminar con **«47 passed, 0 failed»** y código de salida 0.
+tokens. Cubre las dos variantes: 37 comprobaciones obligatorias del claro y 43
+de la oscura. Debe terminar con **«80 passed, 0 failed»** y código de salida 0.
+Las dos comprobaciones informativas se imprimen, pero no se incluyen en el total.
 
 La galería oscura no depende de que la variante esté instalada: carga
 `gtk-3.0/gtk-dark.css` directamente en un `Gtk.CssProvider` con prioridad de
@@ -69,11 +70,8 @@ aplicación y renderiza sobre él.
 - `dark-window-bg` — el píxel del fondo es `#06080f` exacto.
 - `dark-button-border` — el borde del botón mide 1 px con interior `#1b2130` y
   exterior `#06080f`.
-- `dark-toolbar-buttons` — que los botones de toolbar tengan superficie
-  `tk_toolbar_button`, la barra conserve la separación `tk_chrome` y la
-  superficie supere 3:1 contra la barra, contra el icono simbólico (`tk_fg`)
-  y contra el icono no simbólico de color incrustado (`#282828`, el que trae
-  Ristretto y que ningún tema puede recolorear).
+- `dark-toolbar-buttons` — que la superficie normal mantenga al menos 3:1
+  respecto a la barra y los iconos simbólicos y fijos claros/oscuros.
 - `dark-switch-knob` — el knob claro (`tk_fg`) y el track de acento (`tk_accent`)
   existen dentro de la asignación del switch.
 
@@ -85,6 +83,22 @@ aplicación y renderiza sobre él.
 - `dark-contrast-focus` — cian de foco sobre fondo (mínimo 3:1).
 - `dark-contrast-knob` — knob claro sobre track de acento (mínimo 4.5:1).
 - `dark-contrast-fg-chrome` — texto sobre chrome (mínimo 4.5:1).
+
+## Added contrast regression coverage
+
+- CSS selector contracts verify the foreground and background declarations for
+  headerbar subtitles, notebook tabs, menu accelerators, warning labels, and
+  calendar highlights in both variants, including backdrop states.
+- Menu accelerators are checked on both the normal ivory menu and its backdrop
+  surface.
+- Normal small text is required to reach 4.5:1; the warning text must reach
+  4.5:1 on both `tk_bg` and `tk_ivory`.
+- Dark toolbar states (`normal`, `hover`, `active`, `checked`, active/checked
+  backdrop, and disabled combinations including disabled+checked+backdrop)
+  compare symbolic foregrounds plus fixed light (`#ebdbb2`) and dark (`#282828`)
+  glyph samples with their actual declared surfaces. Active/checked borders
+  provide a state cue; hover uses a contrasting border. Disabled fixed-color
+  glyphs are rendered off-screen and sampled after CSS opacity is applied.
 
 ## Recargar el tema tras editarlo
 

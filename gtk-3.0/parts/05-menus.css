@@ -79,7 +79,7 @@ menu menuitem:backdrop,
 /* Atajo de teclado alineado a la derecha del menuitem. */
 menu menuitem label.accelerator,
 .menu menuitem label.accelerator {
-  color: @tk_fg_muted;
+  color: @tk_fg_secondary;
 }
 
 menu menuitem:hover label.accelerator,

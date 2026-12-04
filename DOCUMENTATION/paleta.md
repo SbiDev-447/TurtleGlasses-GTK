@@ -52,7 +52,7 @@ dos tokens; info solo tiene el de forma.
 | Forma | Valor | Texto | Valor |
 |---|---|---|---|
 | `tk_error` | `#b85a7a` | `tk_error_text` | `#813f55` |
-| `tk_warning` | `#a67c1c` | `tk_warning_text` | `#7f6526` |
+| `tk_warning` | `#a67c1c` | `tk_warning_text` | `#795e22` |
 | `tk_success` | `#5b7a4c` | `tk_success_text` | `#4d6642` |
 | `tk_info` | `#4d8fa8` | — | — |
 | `tk_gold` | `#b8860b` | `tk_gold_text` | `#815e08` |
@@ -95,11 +95,11 @@ navy no contrasta sobre fondo oscuro.
 Estados de control: `tk_button` `#1b2130`, `tk_hover` `#232a40`, `tk_active`
 `#263356`.
 
-Botones de toolbar: `tk_toolbar_button` `#6478bf` y `tk_toolbar_button_hover`
-`#7489d1`. Son deliberadamente claros: los iconos de toolbar no simbólicos
-traen color oscuro incrustado y solo se leen sobre superficie clara. La
-superficie queda en 4.21:1 contra `tk_chrome`, 3.89:1 contra `tk_fg` y 3.50:1
-contra un icono incrustado `#282828`.
+Botones de toolbar: `tk_toolbar_button` `#6a768b`,
+`tk_toolbar_button_hover` `#6e798f` y `tk_toolbar_button_active` `#65738a`.
+Son superficies pizarra de baja saturación que conservan al menos 3:1 contra
+iconos simbólicos y glifos fijos representativos claros (`#ebdbb2`) y oscuros
+(`#282828`) en los estados comprobados.
 
 ### Acento, texto y bordes
 

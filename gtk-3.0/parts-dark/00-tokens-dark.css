@@ -69,12 +69,8 @@
 @define-color tk_shadow        rgba(0, 0, 0, 0.60);
 @define-color tk_shadow_soft   rgba(0, 0, 0, 0.38);
 
-/* Superficie de los botones de toolbar. El problema no es solo despegarla de
-   tk_chrome: hay apps (Ristretto 0.13) cuyos iconos de toolbar NO son
-   simbolicos, traen su color oscuro incrustado y ningun tema puede
-   recolorearlos; sobre la barra desnuda quedan en 1.20:1. La superficie se
-   elige en el tramo donde los dos tipos de icono superan 3:1: el oscuro
-   incrustado (#282828) queda en 3.50:1 y el simbolico (tk_fg) en 3.89:1,
-   con 4.21:1 contra la barra. */
-@define-color tk_toolbar_button       #6478bf;
-@define-color tk_toolbar_button_hover #7489d1;
+/* Desaturated slate toolbar surfaces preserve 3:1 contrast for symbolic icons
+   and representative fixed dark (#282828) and light (#ebdbb2) glyphs. */
+@define-color tk_toolbar_button       #6a768b;
+@define-color tk_toolbar_button_hover #6e798f;
+@define-color tk_toolbar_button_active #65738a;

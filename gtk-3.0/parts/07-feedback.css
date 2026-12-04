@@ -169,7 +169,7 @@ calendar.highlight {
 }
 
 calendar.highlight:backdrop {
-  color: @tk_on_accent;
+  color: @tk_fg_backdrop;
 }
 
 calendar:focus {
